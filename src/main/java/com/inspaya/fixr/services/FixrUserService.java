@@ -6,6 +6,10 @@ import com.inspaya.fixr.entities.location.City;
 import com.inspaya.fixr.entities.location.Lga;
 import com.inspaya.fixr.entities.location.State;
 import com.inspaya.fixr.entities.FixrUser;
+import com.inspaya.fixr.enums.notification.NotificationSourceEntityType;
+import com.inspaya.fixr.enums.notification.events.AccountEvent;
+import com.inspaya.fixr.enums.notification.events.AuthEvent;
+import com.inspaya.fixr.exceptions.DuplicateAccountException;
 import com.inspaya.fixr.exceptions.EntityNotFoundException;
 import com.inspaya.fixr.exceptions.FixrServerError;
 import com.inspaya.fixr.exceptions.InvalidTokenException;
@@ -16,6 +20,8 @@ import com.inspaya.fixr.repositories.FixrUserRepo;
 import com.inspaya.fixr.repositories.UserValidityProfileRepo;
 import com.inspaya.fixr.entities.UserValidityProfile;
 import com.inspaya.fixr.services.email.EmailServiceProvider;
+import com.inspaya.fixr.services.notifications.NotificationService;
+import com.inspaya.fixr.services.notifications.NotificationSource;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -41,8 +47,7 @@ import java.util.random.RandomGenerator;
 @Slf4j
 public class FixrUserService {
     private final LocationService locationService;
-    private final CredibilityEventRepo credibilityEventRepo;
-    private final FixrUserFollowRepo fixrUserFollowRepo;
+    private final NotificationService notificationService;
     private final FixrUserRepo fixrUserRepo;
     private final UserMapper mapper;
     private final PasswordEncoder passwordEncoder;
@@ -64,6 +69,9 @@ public class FixrUserService {
         }
 
         FixrUser user = new FixrUser(userDto);
+        if(fixrUserRepo.existsByBlindEmailIndex(user.getBlindEmailIndex()))
+            throw new DuplicateAccountException("Account exists");
+
         user.setState(state);
         user.setLga(lga);
         user.setCity(city);
@@ -81,7 +89,15 @@ public class FixrUserService {
                 .orElseGet(() -> validityProfileRepo.save(new UserValidityProfile(savedUser)));
         leaderboardProjectionService.enqueue(savedUser.getUserId());
 
-        verificationService.generateAndSendEmailVerification(userDto.email());
+        notificationService.createAndSave(user, Schedule.forNow(), AuthEvent.ACCOUNT_VERIFICATION, new NotificationSource(
+                NotificationSourceEntityType.User, savedUser.getUsername()
+        ));
+
+        notificationService.createAndSave(user, Schedule.forNow(),AccountEvent.ACCOUNT_CREATION, new NotificationSource(
+                NotificationSourceEntityType.User, savedUser.getUsername()
+        ));
+
+        //verificationService.generateAndSendEmailVerification(userDto.email());
         return mapper.toDto(savedUser);
     }
 

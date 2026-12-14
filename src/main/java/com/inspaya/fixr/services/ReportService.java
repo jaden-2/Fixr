@@ -10,10 +10,14 @@ import com.inspaya.fixr.enums.ReportVoteType;
 import com.inspaya.fixr.enums.EmbeddingTaskEvents;
 import com.inspaya.fixr.enums.MediaType;
 import com.inspaya.fixr.enums.ReportStatus;
+import com.inspaya.fixr.enums.notification.NotificationSourceEntityType;
+import com.inspaya.fixr.enums.notification.events.ReportActivityEvent;
 import com.inspaya.fixr.exceptions.IllegalOperationException;
 import com.inspaya.fixr.mapper.ReportMapper;
 import com.inspaya.fixr.configurations.properties.RabbitConfigProperties;
 import com.inspaya.fixr.repositories.*;
+import com.inspaya.fixr.services.notifications.NotificationService;
+import com.inspaya.fixr.services.notifications.NotificationSource;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -51,12 +55,19 @@ public class ReportService {
     private final ValidationOutboxRepo validationOutboxRepo;
     private final VotingAbuseDetectionService abuseDetectionService;
     private final ReportFollowRepo reportFollowRepo;
+    private final NotificationService notificationService;
 
     private final ReportMapper mapper;
 
     private final LocationService locationService;
     private final RabbitTemplate rabbitTemplate;
     private final RabbitConfigProperties properties;
+
+    private void createReportNotification(FixrUser reporter,ReportActivityEvent event, UUID sourceEntityId){
+        notificationService.createAndSave(reporter, Schedule.forMinutes(1), event, new NotificationSource(
+                NotificationSourceEntityType.Report, sourceEntityId.toString()
+        ));
+    }
 
     @Transactional
     public UserReportResponseDto createReport(CreateReportDto reportDto, FixrUser reporter){
@@ -86,6 +97,8 @@ public class ReportService {
             var savedReport = repo.findByIdempotencyKey(reportDto.idempotencyKey()).orElseGet(()->repo.save(report));
             leaderboardProjectionService.enqueue(savedReport.getReporter().getUserId());
             rabbitTemplate.convertAndSend(properties.fixrExchangeName(), properties.requestQueueRk(), task);
+
+            createReportNotification(reporter, ReportActivityEvent.SUBMITTED, savedReport.getReportId());
             return mapper.convertToUserReportResponse(savedReport);
         } catch (AmqpException e) {
             log.error("Failed to publish task because {}", e.getLocalizedMessage());
@@ -104,11 +117,15 @@ public class ReportService {
         if(result.event() == EmbeddingTaskEvents.EMBEDDING_COMPLETED){
             if(result.candidates()!=null && !result.candidates().isEmpty()){
                 report.setStatus(ReportStatus.DuplicateDetected);
-            }
-            report.setStatus(ReportStatus.Published);
+            }else report.setStatus(ReportStatus.Published);
         }
         repo.saveAndFlush(report);
         // Notify user
+
+        switch (report.getStatus()){
+            case Published -> createReportNotification(report.getReporter(), ReportActivityEvent.PUBLISHED, report.getReportId());
+            case DuplicateDetected -> createReportNotification(report.getReporter(), ReportActivityEvent.DUPLICATE, report.getReportId());
+        }
     }
 
     public PagedModel<UserReportResponseDto> getUserSubmittedReports(int page, int pageSize, FixrUser user){

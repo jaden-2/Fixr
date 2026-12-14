@@ -16,5 +16,5 @@ public interface LeaderboardOutboxRepo extends JpaRepository<LeaderboardOutboxEv
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select e from LeaderboardOutboxEvent e where e.processedAt is null "
             + "and (e.nextAttemptAt is null or e.nextAttemptAt <= :now) order by e.createdAt asc")
-    List<LeaderboardOutboxEvent> findPendingForUpdate(@Param("now") Instant now, Pageable pageable);
+    List<LeaderboardOutboxEvent> findPendingForUpdate(@Param("forNow") Instant now, Pageable pageable);
 }

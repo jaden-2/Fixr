@@ -14,6 +14,6 @@ public interface ValidationOutboxRepo extends JpaRepository<ValidationOutboxEven
     @Query("select e from ValidationOutboxEvent e where e.processedAt is null "
             + "and (e.nextAttemptAt is null or e.nextAttemptAt <= :now) order by e.createdAt asc")
     java.util.List<ValidationOutboxEvent> findPendingForUpdate(
-            @org.springframework.data.repository.query.Param("now") Instant now,
+            @org.springframework.data.repository.query.Param("forNow") Instant now,
             org.springframework.data.domain.Pageable pageable);
 }

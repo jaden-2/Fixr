@@ -96,6 +96,28 @@ public class FixrUser {
 
     @Column(name = "is_active")
     private Boolean isActive;
+
+    @Embedded
+    @AttributeOverrides({
+            @AttributeOverride(name = "isSubscribed", column = @Column(name = "in_app_is_subscribed")),
+            @AttributeOverride(name = "priority", column = @Column(name = "in_app_priority"))
+    })
+    private FixrUserNotificationPreference inAppPreference;
+
+    @Embedded
+    @AttributeOverrides({
+            @AttributeOverride(name = "isSubscribed", column = @Column(name = "email_is_subscribed")),
+            @AttributeOverride(name = "priority", column = @Column(name = "email_priority"))
+    })
+    private FixrUserNotificationPreference emailPreference;
+
+    @Embedded
+    @AttributeOverrides({
+            @AttributeOverride(name = "isSubscribed", column = @Column(name = "whatsApp_is_subscribed")),
+            @AttributeOverride(name = "priority", column = @Column(name = "whatsApp_priority"))
+    })
+    private FixrUserNotificationPreference whatsAppPreference;
+
     private ZonedDateTime deletedAt;
 
     private ZonedDateTime createdAt;

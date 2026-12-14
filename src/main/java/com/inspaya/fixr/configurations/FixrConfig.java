@@ -14,6 +14,7 @@ import com.inspaya.fixr.configurations.properties.ValidationPolicyProperties;
 import org.thymeleaf.spring6.SpringTemplateEngine;
 import org.thymeleaf.templatemode.TemplateMode;
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Map;
 
@@ -35,6 +36,8 @@ public class FixrConfig {
         return new ObjectMapper();
     }
 
+    @Bean
+    JsonMapper jsonMapper(){return new JsonMapper();}
     @Bean
     public Cloudinary cloudinary(){
         return new Cloudinary(Map.of(

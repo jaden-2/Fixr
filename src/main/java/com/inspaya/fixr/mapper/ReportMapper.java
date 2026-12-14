@@ -1,11 +1,8 @@
 package com.inspaya.fixr.mapper;
 
-import com.inspaya.fixr.dtos.CoordinateDto;
-import com.inspaya.fixr.dtos.LocationDto;
-import com.inspaya.fixr.dtos.MinimalFixrUserDetails;
-import com.inspaya.fixr.dtos.ReportFeedResponseDto;
-import com.inspaya.fixr.dtos.UserReportResponseDto;
+import com.inspaya.fixr.dtos.*;
 import com.inspaya.fixr.entities.report.Report;
+import com.inspaya.fixr.entities.report.ReportMedia;
 import org.mapstruct.AfterMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;

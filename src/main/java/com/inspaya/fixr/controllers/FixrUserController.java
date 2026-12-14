@@ -1,24 +1,29 @@
 package com.inspaya.fixr.controllers;
 
 import com.inspaya.fixr.dtos.*;
+import com.inspaya.fixr.entities.notifications.Notification;
 import com.inspaya.fixr.entities.token.OtpToken;
 import com.inspaya.fixr.enums.DeliveryMedium;
 import com.inspaya.fixr.enums.OtpTokenPurpose;
 import com.inspaya.fixr.services.*;
 import com.inspaya.fixr.security.details.FixrUserSecurityDetail;
 import com.inspaya.fixr.services.cloudinary.CloudinaryService;
+import com.inspaya.fixr.services.notifications.InAppNotificationService;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PagedModel;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.Arrays;
 import java.util.Optional;
@@ -32,6 +37,7 @@ public class FixrUserController {
     private final FixrUserService service;
     private final UserValidityService userValidityService;
     private final VerificationService verificationService;
+    private final InAppNotificationService inAppNotificationService;
     private final CloudinaryService cloudinaryService;
     private final JwtTokenIssueManager tokenIssueManager;
 
@@ -126,7 +132,7 @@ public class FixrUserController {
         return ResponseEntity.ok(reportService.getUserSubmittedReports(pageNum, pageSize, detail.getUser()));
     }
 
-    @GetMapping("/report/{reportId}")
+    @GetMapping("/reports/{reportId}")
     public ResponseEntity<UserReportResponseDto> getUserReport(@PathVariable(name = "reportId") String reportId, @AuthenticationPrincipal FixrUserSecurityDetail detail){
         return ResponseEntity.ok(reportService.getUserSubmittedReport(reportId, detail.getUser()));
     }
@@ -150,5 +156,19 @@ public class FixrUserController {
         reportService.ensureReportOwner(reportId, detail.getUser());
         return ResponseEntity.ok(reportEmbeddingService.getDuplicateCandidates(reportId, pageable));
     }
+
+    @GetMapping(path = "/notifications")
+    public ResponseEntity<PagedModel<Notification>> getNotifications(@AuthenticationPrincipal FixrUserSecurityDetail detail,
+                                                                     @RequestParam(value = "pageNum", defaultValue = "0") Integer pageNum,
+                                                                     @RequestParam(value = "pageSize", defaultValue = "30") Integer pageSize){
+        PageRequest pageRequest = PageRequest.of(pageNum, pageSize);
+        return ResponseEntity.ok(null);
+    }
+
+    @GetMapping(path = "/notifications/subscribe", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public ResponseEntity<SseEmitter> establishSseConnection(@AuthenticationPrincipal FixrUserSecurityDetail detail){
+        return ResponseEntity.ok(inAppNotificationService.subscribe(detail));
+    }
+
 
 }

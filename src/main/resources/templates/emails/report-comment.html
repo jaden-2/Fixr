@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!--/* ReportActivityEvent.COMMENT · Subject: "Someone commented on your report" · Fields: name, report_title, commenter_name, comment_text, report_link */-->
+<!--/* comment_text is user-written: th:text escapes it, and it is shortened to 300 characters here (120 in the preview line). */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{emails/layout :: email(title='Someone commented on your report', preheader=${comment_text != null and comment_text != '' ? (commenter_name != null and commenter_name != '' ? commenter_name : 'Someone') + ': ' + #strings.abbreviate(comment_text, 120) : 'Someone left a comment on your report.'}, content=~{::content}, activity=true)}">
+<body>
+<th:block th:fragment="content">
+  <p th:replace="~{emails/components :: eyebrow('New comment')}"></p>
+  <h1 th:replace="~{emails/components :: heading('New comment on your report')}"></h1>
+  <p th:replace="~{emails/components :: greeting(${name})}"></p>
+  <p th:replace="~{emails/components :: para('Someone has left a comment on your report.')}"></p>
+  <table th:replace="~{emails/components :: infoBox(~{::rows})}"></table>
+  <table th:replace="~{emails/components :: quote(${commenter_name}, ${comment_text})}"></table>
+  <p th:replace="~{emails/components :: para('Join the conversation and let your community know what you think.')}"></p>
+  <table th:replace="~{emails/components :: cta(${report_link}, 'View comment')}"></table>
+</th:block>
+<th:block th:fragment="rows">
+  <tr th:replace="~{emails/components :: infoRow('Report', ${report_title})}"></tr>
+</th:block>
+</body>
+</html>

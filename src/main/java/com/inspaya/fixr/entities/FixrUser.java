@@ -129,6 +129,10 @@ public class FixrUser {
         this.middleName = userDto.middleName()==null? "": userDto.middleName();
         this.email = userDto.email();
         this.phoneNumber = userDto.phoneNumber();
+        this.inAppPreference = new FixrUserNotificationPreference();
+        this.emailPreference = new FixrUserNotificationPreference();
+        this.whatsAppPreference = FixrUserNotificationPreference.unsubscribed(
+                com.inspaya.fixr.enums.notification.NotificationPriority.Medium);
         this.isActive = true;
         this.credibilityScore = 10.0;
         this.isInNigeria = userDto.isInNigeria();

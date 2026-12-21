@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!--/* ReportActivityEvent.PUBLISHED · Subject: "Your report is now live on Fixr!" · Fields: name, report_title, report_location, report_link */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{emails/layout :: email(title='Your report is now live on Fixr!', preheader='Your community can now see it, support it and join the conversation.', content=~{::content}, activity=true)}">
+<body>
+<th:block th:fragment="content">
+  <p th:replace="~{emails/components :: eyebrow('Report published')}"></p>
+  <h1 th:replace="~{emails/components :: heading('Your report is live')}"></h1>
+  <p th:replace="~{emails/components :: greeting(${name})}"></p>
+  <p th:replace="~{emails/components :: para('Good news! Your report has been published on Fixr.')}"></p>
+  <table th:replace="~{emails/components :: infoBox(~{::rows})}"></table>
+  <p th:replace="~{emails/components :: para('People in your community can now view it, support it and join the conversation. The more people who bring attention to an issue, the harder it is to ignore.')}"></p>
+  <table th:replace="~{emails/components :: cta(${report_link}, 'View your report')}"></table>
+  <p th:replace="~{emails/components :: para('Thank you for speaking up.')}"></p>
+</th:block>
+<th:block th:fragment="rows">
+  <tr th:replace="~{emails/components :: infoRow('Report', ${report_title})}"></tr>
+  <tr th:replace="~{emails/components :: infoRow('Location', ${report_location})}"></tr>
+</th:block>
+</body>
+</html>

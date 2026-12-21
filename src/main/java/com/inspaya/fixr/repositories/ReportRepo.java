@@ -97,4 +97,7 @@ public interface ReportRepo extends JpaRepository<Report, UUID> {
 
 
     Optional<Report> findByIdempotencyKey(@NotBlank String key);
+
+    @Query(value = "select * from report where report_id = :reportId", nativeQuery = true)
+    Optional<Report> findByIdIncludingDeleted(@Param("reportId") UUID reportId);
 }

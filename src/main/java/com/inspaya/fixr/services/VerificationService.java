@@ -3,17 +3,23 @@ package com.inspaya.fixr.services;
 import com.inspaya.fixr.configurations.properties.FixrUserSecurityProperties;
 import com.inspaya.fixr.dtos.EmailVerificationDto;
 import com.inspaya.fixr.dtos.PasswordResetDto;
+import com.inspaya.fixr.dtos.notifications.OtpNotificationPayload;
+import com.inspaya.fixr.entities.FixrUser;
 import com.inspaya.fixr.entities.token.OtpToken;
 import com.inspaya.fixr.enums.DeliveryMedium;
 import com.inspaya.fixr.enums.OtpTokenPurpose;
+import com.inspaya.fixr.enums.notification.NotificationSourceEntityType;
+import com.inspaya.fixr.enums.notification.events.AuthEvent;
 import com.inspaya.fixr.repositories.OtpTokenRepo;
-import com.inspaya.fixr.services.email.EmailServiceProvider;
+import com.inspaya.fixr.services.notifications.NotificationService;
+import com.inspaya.fixr.services.notifications.NotificationSource;
+import com.inspaya.fixr.services.Schedule;
 import lombok.RequiredArgsConstructor;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.DigestUtils;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.Locale;
@@ -24,7 +30,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class VerificationService {
     private final OtpTokenRepo repo;
-    private final EmailServiceProvider provider;
+    private final NotificationService notificationService;
     private final FixrUserSecurityProperties securityProperties;
 
     public boolean verifyEmailOtp(EmailVerificationDto dto){
@@ -50,18 +56,21 @@ public class VerificationService {
         return isValid;
     }
 
-    @Async
-    public void generateAndSendEmailVerification(String emailAddress){
-        generateAndSendToken(OtpTokenPurpose.EmailVerification, DeliveryMedium.Email, emailAddress);
+    public void createEmailVerificationNotification(FixrUser user){
+        createOtpNotification(user, OtpTokenPurpose.EmailVerification, AuthEvent.ACCOUNT_VERIFICATION);
     }
-    @Async
-    public void generateAndSendPasswordResetToken(String emailAddress){
-        generateAndSendToken(OtpTokenPurpose.PasswordReset, DeliveryMedium.Email, emailAddress);
+    public void createPasswordResetNotification(FixrUser user){
+        createOtpNotification(user, OtpTokenPurpose.PasswordReset, AuthEvent.PASSWORD_RESET);
     }
 
-    private void generateAndSendToken(OtpTokenPurpose purpose, DeliveryMedium medium, String deliveredTo){
-        OtpToken token = generateToken(purpose, medium, deliveredTo);
-        provider.sendVerificationCode(token);
+    private void createOtpNotification(FixrUser user, OtpTokenPurpose purpose, AuthEvent event){
+        OtpToken token = generateToken(purpose, DeliveryMedium.Email, user.getEmail());
+        long minutes = Math.max(1, Duration.between(
+                ZonedDateTime.now(ZoneId.of("Africa/Lagos")), token.getExpiresAt()).toMinutes());
+        String expiryDuration = minutes + (minutes == 1 ? " minute" : " minutes");
+        notificationService.createAndSave(user, Schedule.forNow(), event,
+                new NotificationSource(NotificationSourceEntityType.User, user.getUserId().toString()),
+                new OtpNotificationPayload(token.getToken(), expiryDuration));
     }
 
     private OtpToken generateToken(OtpTokenPurpose purpose, DeliveryMedium medium, String deliveredTo){

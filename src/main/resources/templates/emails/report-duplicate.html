@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!--/* ReportActivityEvent.DUPLICATE · Subject: "Your report matches an existing report" · Fields: name, report_title, report_location, existing_report_link */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{emails/layout :: email(title='Your report matches an existing report', preheader='Add your support to the existing report so it gets fixed faster.', content=~{::content}, activity=false)}">
+<body>
+<th:block th:fragment="content">
+  <p th:replace="~{emails/components :: eyebrow('Possible duplicate')}"></p>
+  <h1 th:replace="~{emails/components :: heading('This issue has already been reported')}"></h1>
+  <p th:replace="~{emails/components :: greeting(${name})}"></p>
+  <p th:replace="~{emails/components :: para('Thanks for taking the time to report an issue in your community. Your submission looks like a duplicate of an existing report.')}"></p>
+  <table th:replace="~{emails/components :: infoBox(~{::rows})}"></table>
+  <p th:replace="~{emails/components :: para('To keep everyone’s attention on one report, yours hasn’t been published separately. You can still help: add your support to the existing report so it gets noticed.')}"></p>
+  <table th:replace="~{emails/components :: cta(${existing_report_link}, 'View the existing report')}"></table>
+  <p th:replace="~{emails/components :: para('Thank you for helping us keep track of the issues that need attention in our communities.')}"></p>
+</th:block>
+<th:block th:fragment="rows">
+  <tr th:replace="~{emails/components :: infoRow('Your report', ${report_title})}"></tr>
+  <tr th:replace="~{emails/components :: infoRow('Location', ${report_location})}"></tr>
+</th:block>
+</body>
+</html>

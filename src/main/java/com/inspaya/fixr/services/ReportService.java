@@ -63,9 +63,14 @@ public class ReportService {
     private final RabbitTemplate rabbitTemplate;
     private final RabbitConfigProperties properties;
 
-    private void createReportNotification(FixrUser reporter,ReportActivityEvent event, UUID sourceEntityId){
-        notificationService.createAndSave(reporter, Schedule.forMinutes(1), event, new NotificationSource(
-                NotificationSourceEntityType.Report, sourceEntityId.toString()
+    private void createReportNotification(FixrUser recipient, ReportActivityEvent event, UUID sourceEntityId){
+        createReportNotification(recipient, event, NotificationSourceEntityType.Report, sourceEntityId.toString());
+    }
+
+    private void createReportNotification(
+            FixrUser recipient, ReportActivityEvent event, NotificationSourceEntityType sourceType, String sourceEntityId) {
+        notificationService.createAndSave(recipient, Schedule.forMinutes(1), event, new NotificationSource(
+                sourceType, sourceEntityId
         ));
     }
 
@@ -98,7 +103,7 @@ public class ReportService {
             leaderboardProjectionService.enqueue(savedReport.getReporter().getUserId());
             rabbitTemplate.convertAndSend(properties.fixrExchangeName(), properties.requestQueueRk(), task);
 
-            createReportNotification(reporter, ReportActivityEvent.SUBMITTED, savedReport.getReportId());
+            createReportNotification(reporter, ReportActivityEvent.PROCESSING, savedReport.getReportId());
             return mapper.convertToUserReportResponse(savedReport);
         } catch (AmqpException e) {
             log.error("Failed to publish task because {}", e.getLocalizedMessage());
@@ -112,6 +117,7 @@ public class ReportService {
         Report report = repo.findById(result.reportId())
                 .orElseThrow(()->new EntityNotFoundException("Failed to process report:"+result.reportId()+" because report does not exist"));
 
+        ReportStatus previousStatus = report.getStatus();
         if(result.event() == EmbeddingTaskEvents.EMBEDDING_FAILED)
             report.setStatus(ReportStatus.Published);
         if(result.event() == EmbeddingTaskEvents.EMBEDDING_COMPLETED){
@@ -122,9 +128,12 @@ public class ReportService {
         repo.saveAndFlush(report);
         // Notify user
 
-        switch (report.getStatus()){
-            case Published -> createReportNotification(report.getReporter(), ReportActivityEvent.PUBLISHED, report.getReportId());
-            case DuplicateDetected -> createReportNotification(report.getReporter(), ReportActivityEvent.DUPLICATE, report.getReportId());
+        if (report.getStatus() != previousStatus) {
+            switch (report.getStatus()) {
+                case Published -> createReportNotification(report.getReporter(), ReportActivityEvent.PUBLISHED, report.getReportId());
+                case DuplicateDetected -> createReportNotification(report.getReporter(), ReportActivityEvent.DUPLICATE, report.getReportId());
+                default -> { }
+            }
         }
     }
 
@@ -210,6 +219,7 @@ public class ReportService {
             report.setStatus(ReportStatus.Deleted);
             repo.save(report);
             leaderboardProjectionService.enqueue(user.getUserId());
+            createReportNotification(user, ReportActivityEvent.DELETED, report.getReportId());
         }
         else throw new IllegalOperationException("Action is not allowed");
     }
@@ -263,8 +273,12 @@ public class ReportService {
         ReportComment newReportComment = new ReportComment(report, author, normalizedContent);
         newReportComment.setIdempotencyKey(comment.idempotencyKey());
 
-        ReportComment reportComment = commentRepo.findByIdempotencyKey(comment.idempotencyKey())
-                .orElseGet(()->commentRepo.save(newReportComment));
+        Optional<ReportComment> existingComment = commentRepo.findByIdempotencyKey(comment.idempotencyKey());
+        ReportComment reportComment = existingComment.orElseGet(() -> commentRepo.save(newReportComment));
+        if (existingComment.isEmpty() && !isReportOwner(author, report)) {
+            createReportNotification(report.getReporter(), ReportActivityEvent.COMMENT,
+                    NotificationSourceEntityType.Comment, reportComment.getCommentId().toString());
+        }
         return toCommentResponse(reportComment);
     }
 
@@ -325,6 +339,7 @@ public class ReportService {
         BigDecimal weight = profile.getValidityScore().divide(new BigDecimal("100"), 4, RoundingMode.HALF_UP);
         ReportVote vote = voteRepo.findByReportReportIdAndUserUserId(report.getReportId(), user.getUserId())
                 .orElse(null);
+        ReportVoteType previousVoteType = vote == null ? null : vote.getVoteType();
         if (vote == null) {
             vote = new ReportVote(report, user, voteType, weight);
         } else {
@@ -334,6 +349,12 @@ public class ReportService {
         }
         vote.setVoteType(voteType);
         voteRepo.saveAndFlush(vote);
+        if (voteType == ReportVoteType.UPVOTE
+                && previousVoteType != ReportVoteType.UPVOTE
+                && !isReportOwner(user, report)) {
+            createReportNotification(report.getReporter(), ReportActivityEvent.UPVOTE,
+                    NotificationSourceEntityType.Vote, vote.getId().toString());
+        }
         leaderboardProjectionService.enqueue(user.getUserId());
         abuseDetectionService.inspectVote(report, user, vote);
         validationOutboxRepo.save(new ValidationOutboxEvent(report.getReportId()));
@@ -364,15 +385,29 @@ public class ReportService {
     // Report following
     public void followReport(String reportId, FixrUser fixrUser){
         Report report = repo.findById(UUID.fromString(reportId)).orElseThrow(()-> new EntityNotFoundException("Invalid reportId "+reportId));
-        ReportFollow reportFollowOptional = reportFollowRepo.findByReportAndFollower(report, fixrUser).orElseGet(()->{
+        Optional<ReportFollow> existingFollow = reportFollowRepo.findByReportAndFollower(report, fixrUser);
+        if (existingFollow.isEmpty()) {
             ReportFollow reportFollow = new ReportFollow(fixrUser, report);
-            return reportFollowRepo.save(reportFollow);
-        });
+            reportFollowRepo.save(reportFollow);
+            if (!isReportOwner(fixrUser, report)) {
+                createReportNotification(report.getReporter(), ReportActivityEvent.FOLLOW, report.getReportId());
+            }
+        }
     }
 
     public void unFollowReport(String reportId, FixrUser fixrUser){
         Report report = repo.findById(UUID.fromString(reportId)).orElseThrow(()-> new EntityNotFoundException("Invalid reportId "+reportId));
-        reportFollowRepo.deleteByReportAndFollower(report, fixrUser);
+        Optional<ReportFollow> existingFollow = reportFollowRepo.findByReportAndFollower(report, fixrUser);
+        existingFollow.ifPresent(reportFollow -> {
+            reportFollowRepo.delete(reportFollow);
+            if (!isReportOwner(fixrUser, report)) {
+                createReportNotification(fixrUser, ReportActivityEvent.UNFOLLOW, report.getReportId());
+            }
+        });
+    }
+
+    private boolean isReportOwner(FixrUser actor, Report report) {
+        return report.getReporter().getUserId().equals(actor.getUserId());
     }
 
 

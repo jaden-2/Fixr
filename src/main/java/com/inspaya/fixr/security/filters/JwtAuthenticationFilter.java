@@ -53,7 +53,7 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
     @Override
     protected void successfulAuthentication(HttpServletRequest request, HttpServletResponse response, FilterChain chain, Authentication authResult) throws IOException, ServletException {
         FixrUserSecurityDetail detail = (FixrUserSecurityDetail) authResult.getPrincipal();
-        manager.addTokensToHttpResponse(detail, response);
+        manager.addTokensToHttpResponse(detail, request, response);
         response.setStatus(HttpServletResponse.SC_OK);
         response.getWriter().flush();
     }

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<!--/* ReportActivityEvent.UNFOLLOW · Subject: "You've unfollowed a report" · Fields: name, report_title, report_link · Sent only to the person who unfollowed. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{emails/layout :: email(title='You’ve unfollowed a report', preheader='You won’t get any more updates about this report.', content=~{::content}, activity=true)}">
+<body>
+<th:block th:fragment="content">
+  <p th:replace="~{emails/components :: eyebrow('Report unfollowed')}"></p>
+  <h1 th:replace="~{emails/components :: heading('You’ve unfollowed this report')}"></h1>
+  <p th:replace="~{emails/components :: greeting(${name})}"></p>
+  <p th:replace="~{emails/components :: para('You’ve successfully unfollowed this report:')}"></p>
+  <table th:replace="~{emails/components :: infoBox(~{::rows})}"></table>
+  <p th:replace="~{emails/components :: para('You won’t receive any more notifications about new activity on it. You can still visit the report on Fixr whenever you like.')}"></p>
+  <table th:replace="~{emails/components :: cta(${report_link}, 'View report')}"></table>
+</th:block>
+<th:block th:fragment="rows">
+  <tr th:replace="~{emails/components :: infoRow('Report', ${report_title})}"></tr>
+</th:block>
+</body>
+</html>

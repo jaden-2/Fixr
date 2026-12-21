@@ -2,13 +2,20 @@ package com.inspaya.fixr.services.notifications;
 
 import com.inspaya.fixr.entities.FixrUserNotificationPreference;
 import com.inspaya.fixr.entities.notifications.Notification;
+import com.inspaya.fixr.dtos.WhatsAppTemplateMessage;
 import com.inspaya.fixr.enums.notification.NotificationChannel;
 import com.inspaya.fixr.enums.notification.events.NotificationEvent;
 import com.inspaya.fixr.enums.notification.events.NotificationEvents;
+import com.inspaya.fixr.services.email.EmailService;
+import com.inspaya.fixr.services.email.EmailTemplateEngine;
+import com.inspaya.fixr.services.notifications.channel_resolvers.EmailChannelResolver;
 import com.inspaya.fixr.services.notifications.channel_resolvers.InAppChannelResolver;
+import com.inspaya.fixr.services.notifications.channel_resolvers.WhatsAppChannelResolver;
+import com.inspaya.fixr.services.whatsapp.WhatsAppService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 @Service
 @Slf4j
@@ -17,6 +24,10 @@ public class NotificationResolverService {
 
     private final InAppNotificationService inAppNotificationService;
     private final InAppChannelResolver inAppChannelResolver;
+    private final EmailChannelResolver emailChannelResolver;
+    private final EmailService emailService;
+    private final WhatsAppChannelResolver whatsAppChannelResolver;
+    private final WhatsAppService whatsAppService;
 
     public void resolve(Notification notification){
         NotificationEvent event = getEvent(notification.getNotificationEventKey());
@@ -34,11 +45,38 @@ public class NotificationResolverService {
         }
 
         if(channels.contains(NotificationChannel.Email)){
-
+            preference = notification.getRecipient().getEmailPreference();
+            if (preference == null) {
+                log.warn("Skipping email notification {} because recipient has no email preference",
+                        notification.getNotificationId());
+            } else if (shouldSend(event, preference)) {
+                String emailAddress = notification.getRecipient().getEmail();
+                if (!StringUtils.hasText(emailAddress)) {
+                    log.warn("Skipping email notification {} because recipient has no email address",
+                            notification.getNotificationId());
+                } else {
+                    EmailTemplateEngine.RenderedEmail email = emailChannelResolver.resolve(notification);
+                    if (email != null) emailService.sendNotificationEmail(emailAddress, email);
+                }
+            }
         }
 
         if (channels.contains(NotificationChannel.WhatsApp)){
-
+            var recipient = notification.getRecipient();
+            preference = recipient.getWhatsAppPreference();
+            if (preference == null) {
+                log.warn("Skipping WhatsApp notification {} because recipient has no WhatsApp preference",
+                        notification.getNotificationId());
+            } else if (shouldSend(event, preference)) {
+                String phoneNumber = recipient.getPhoneNumber();
+                if (!StringUtils.hasText(phoneNumber)) {
+                    log.warn("Skipping WhatsApp notification {} because recipient has no phone number",
+                            notification.getNotificationId());
+                } else {
+                    WhatsAppTemplateMessage message = whatsAppChannelResolver.resolve(notification);
+                    whatsAppService.sendTemplateMessage(phoneNumber, message);
+                }
+            }
         }
 
     }

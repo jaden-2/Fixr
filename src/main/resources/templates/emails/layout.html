@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<!--/*
+  Fixr email layout. Every email uses it:
+    <html th:replace="~{emails/layout :: email(title=..., preheader=..., content=~{::content}, activity=false)}">
+
+  Parameters
+    title      The subject line (shown as the page title when the email is opened in a browser).
+    preheader  The grey preview line inboxes show next to the subject. Never repeat the subject here.
+    content    The email's body (a th:fragment named "content" in the calling template).
+    activity   true for report activity emails (upvote, follow, comment, ...): the footer then explains why the email
+               was sent and links to notification settings. false for account and security emails.
+
+  Global variables (set once by the backend for every email; all optional, sensible defaults below)
+    app_url          Site address, no trailing slash.        Default https://www.fixr.ng
+    asset_url        Where the logo PNGs are served.          Default {app_url}/email
+    support_email    Shown in the footer only when set.
+    company_address  Shown in the footer only when set.
+
+  Email-client rules followed here (why the markup looks old-fashioned):
+    - Tables for layout and inline styles: Outlook for Windows renders with Microsoft Word, and some Gmail accounts strip <style>.
+    - The <style> block only adds extras: mobile tweaks and dark mode for clients that support them.
+    - Max width 600px, body text 16px, buttons at least 44px tall, real text (not images) so it reads with images blocked.
+*/-->
+<html lang="en" dir="ltr" xmlns:th="http://www.thymeleaf.org"
+      th:fragment="email(title, preheader, content, activity)"
+      th:with="base=(${app_url} ?: 'https://www.fixr.ng'), assets=(${asset_url} ?: (${base} + '/email'))">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="x-apple-disable-message-reformatting">
+  <meta name="format-detection" content="telephone=no, date=no, address=no, email=no, url=no">
+  <meta name="color-scheme" content="light dark">
+  <meta name="supported-color-schemes" content="light dark">
+  <title th:text="${title}">Fixr</title>
+  <!--[if mso]>
+  <noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript>
+  <style>body, table, td, p, a, h1, span { font-family: 'Segoe UI', Arial, sans-serif !important; }</style>
+  <![endif]-->
+  <!--[if !mso]><!-->
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&amp;family=Plus+Jakarta+Sans:wght@700;800&amp;display=swap" rel="stylesheet">
+  <!--<![endif]-->
+  <style>
+    :root { color-scheme: light dark; supported-color-schemes: light dark; }
+    body { margin: 0 !important; padding: 0 !important; width: 100% !important; -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+    table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; border-collapse: collapse; }
+    img { border: 0; outline: none; text-decoration: none; -ms-interpolation-mode: bicubic; }
+    a { color: #285852; }
+    a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !important; font-size: inherit !important; font-family: inherit !important; font-weight: inherit !important; line-height: inherit !important; }
+    u + #body a { color: inherit; text-decoration: none; font-size: inherit; font-family: inherit; font-weight: inherit; line-height: inherit; }
+
+    /* Phones: tighter side padding, full-width buttons (as in the app). */
+    @media only screen and (max-width: 620px) {
+      .fx-outer { padding: 12px 8px !important; }
+      .fx-pad { padding-left: 24px !important; padding-right: 24px !important; }
+      .fx-card { padding-top: 32px !important; padding-bottom: 28px !important; }
+      .fx-h1 { font-size: 24px !important; line-height: 32px !important; }
+      .fx-btn-table { width: 100% !important; }
+      .fx-btn-table a { display: block !important; text-align: center !important; }
+      .fx-code { font-size: 28px !important; letter-spacing: 6px !important; }
+    }
+
+    /* Dark mode (Apple Mail, iOS Mail, Outlook for Mac/iOS). Gmail and Outlook.com recolour on their own; the design survives both. */
+    @media (prefers-color-scheme: dark) {
+      .fx-bg { background-color: #0F1514 !important; }
+      .fx-card { background-color: #19211F !important; }
+      .fx-text, .fx-h1, .fx-strong { color: #E9EEED !important; }
+      .fx-muted, .fx-foot, .fx-foot a { color: #A7B3B0 !important; }
+      .fx-eyebrow { color: #7FD0C4 !important; }
+      .fx-box { background-color: #222C2A !important; border-color: #33403D !important; }
+      .fx-code { color: #E9EEED !important; }
+      .fx-link { color: #7FD0C4 !important; }
+      .fx-btn { background-color: #2F6A62 !important; }
+    }
+    [data-ogsc] .fx-text, [data-ogsc] .fx-h1, [data-ogsc] .fx-strong { color: #E9EEED !important; }
+    [data-ogsc] .fx-muted, [data-ogsc] .fx-foot { color: #A7B3B0 !important; }
+    [data-ogsb] .fx-bg { background-color: #0F1514 !important; }
+    [data-ogsb] .fx-card { background-color: #19211F !important; }
+    [data-ogsb] .fx-box { background-color: #222C2A !important; }
+  </style>
+</head>
+<body id="body" class="fx-bg" style="margin:0; padding:0; width:100%; background-color:#F4F5F5;">
+
+  <!--/* Inbox preview line. The filler characters stop inboxes from pulling body text into the preview. */-->
+  <div style="display:none; font-size:1px; line-height:1px; max-height:0; max-width:0; opacity:0; overflow:hidden; mso-hide:all;">
+    <span th:text="${preheader}">Preview text</span>
+    &#8199;&#65279;&#847; &#8199;&#65279;&#847; &#8199;&#65279;&#847; &#8199;&#65279;&#847; &#8199;&#65279;&#847; &#8199;&#65279;&#847; &#8199;&#65279;&#847; &#8199;&#65279;&#847; &#8199;&#65279;&#847; &#8199;&#65279;&#847; &#8199;&#65279;&#847; &#8199;&#65279;&#847; &#8199;&#65279;&#847; &#8199;&#65279;&#847; &#8199;&#65279;&#847; &#8199;&#65279;&#847; &#8199;&#65279;&#847; &#8199;&#65279;&#847; &#8199;&#65279;&#847; &#8199;&#65279;&#847;
+  </div>
+
+  <table role="presentation" class="fx-bg" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F4F5F5" style="background-color:#F4F5F5;">
+    <tr>
+      <td class="fx-outer" align="center" style="padding:32px 16px;">
+        <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" align="center"><tr><td><![endif]-->
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px; margin:0 auto;">
+
+          <!--/* Header: brand green with the white lockup. Green stays green in dark mode, so the logo is always readable. */-->
+          <tr>
+            <td class="fx-pad" bgcolor="#285852" style="background-color:#285852; padding:22px 40px; border-radius:16px 16px 0 0;">
+              <a th:href="${base}" href="https://www.fixr.ng" target="_blank" style="text-decoration:none;">
+                <img th:src="${assets + '/fixr-logo-white.png'}" src="https://www.fixr.ng/email/fixr-logo-white.png" width="78" height="36" alt="Fixr"
+                     style="display:block; width:78px; height:36px; border:0; color:#FFFFFF; font-family:'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif; font-size:26px; font-weight:800; line-height:36px;">
+              </a>
+            </td>
+          </tr>
+          <!--/* Lime accent line, from the landing page's highlight colour. */-->
+          <tr>
+            <td bgcolor="#B1D500" style="background-color:#B1D500; height:4px; line-height:4px; font-size:4px; mso-line-height-rule:exactly;">&nbsp;</td>
+          </tr>
+
+          <!--/* Card */-->
+          <tr>
+            <td class="fx-card fx-pad" bgcolor="#FFFFFF" style="background-color:#FFFFFF; padding:40px 40px 36px; border-radius:0 0 16px 16px;">
+              <th:block th:replace="${content}">Email body</th:block>
+              <p class="fx-text" style="margin:28px 0 0; font-family:'Noto Sans', 'Segoe UI', Helvetica, Arial, sans-serif; font-size:16px; line-height:24px; color:#24292E;">
+                The Fixr Team
+              </p>
+            </td>
+          </tr>
+
+          <!--/* Footer */-->
+          <tr>
+            <td class="fx-pad fx-foot" align="center" style="padding:28px 40px 8px; font-family:'Noto Sans', 'Segoe UI', Helvetica, Arial, sans-serif; font-size:13px; line-height:20px; color:#5B6670;">
+              <p class="fx-foot" style="margin:0 0 10px;" th:if="${activity}">
+                You're receiving this because of activity on a Fixr report.
+                <a class="fx-link" th:href="${base + '/account/notifications'}" href="https://www.fixr.ng/account/notifications" target="_blank" style="color:#285852; font-weight:600; text-decoration:underline;">Manage notifications</a>
+              </p>
+              <p class="fx-foot" style="margin:0 0 10px;" th:unless="${activity}">
+                You're receiving this email because it's about your Fixr account.
+              </p>
+              <p class="fx-foot" style="margin:0 0 10px;" th:if="${support_email != null and support_email != ''}">
+                Questions? Write to us at
+                <a class="fx-link" th:href="${'mailto:' + support_email}" href="mailto:support@fixr.ng" style="color:#285852; font-weight:600; text-decoration:underline;" th:text="${support_email}">support@fixr.ng</a>
+              </p>
+              <p class="fx-foot" style="margin:0 0 10px;" th:if="${company_address != null and company_address != ''}" th:text="${company_address}">Company address</p>
+              <p class="fx-foot" style="margin:0;">
+                <span th:text="${'© ' + #dates.year(#dates.createNow()) + ' Fixr'}">© 2026 Fixr</span>
+                &nbsp;·&nbsp;
+                <a class="fx-link" th:href="${privacy_link}" href="https://www.fixr.ng/legal/privacy" target="_blank" style="color:#5B6670; text-decoration:underline;">Privacy</a>
+                &nbsp;·&nbsp;
+                <a class="fx-link" th:href="${terms_link}" href="https://www.fixr.ng/legal/terms" target="_blank" style="color:#5B6670; text-decoration:underline;">Terms</a>
+              </p>
+            </td>
+          </tr>
+
+        </table>
+        <!--[if mso]></td></tr></table><![endif]-->
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

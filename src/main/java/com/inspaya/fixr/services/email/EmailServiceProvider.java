@@ -1,17 +1,15 @@
 package com.inspaya.fixr.services.email;
 
-import com.inspaya.fixr.entities.token.OtpToken;
 import com.resend.Resend;
 import com.resend.core.exception.ResendException;
 import com.resend.services.emails.model.CreateEmailOptions;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.scheduling.annotation.Scheduled;
 
-import java.time.Duration;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
 
 @Service
 @Slf4j
@@ -19,13 +17,28 @@ import java.time.ZonedDateTime;
 public class EmailServiceProvider implements EmailService{
     private final EmailTemplateEngine engine;
     private final Resend provider;
+    private final BlockingQueue<EmailJob> queue = new LinkedBlockingQueue<>();
+
+    private record EmailJob(String html, String subject, String recipient) {}
 
     @Override
-    @Async
-    public void sendVerificationCode(OtpToken token) {
-        String otpTemplate = engine.otpEmailTemplate(token.getToken(),
-                Duration.between(ZonedDateTime.now(ZoneId.of("Africa/Lagos")), token.getExpiresAt()));
-        sendEmail(otpTemplate, EmailTitles.OTP.title, token.getEmail());
+    public void sendNotificationEmail(String recipient, EmailTemplateEngine.RenderedEmail email) {
+        enqueue(email.html(), email.subject(), recipient);
+    }
+
+    private void enqueue(String html, String subject, String recipient) {
+        if (recipient == null || recipient.isBlank()) {
+            log.warn("Skipping email with subject '{}' because recipient is blank", subject);
+            return;
+        }
+        queue.add(new EmailJob(html, subject, recipient));
+    }
+
+    /** Dispatches one message every 200 ms, capping the process at Resend's 5 messages per second. */
+    @Scheduled(fixedDelayString = "${fixr.email.dispatch-interval-ms:200}")
+    public void dispatchNextEmail() {
+        EmailJob job = queue.poll();
+        if (job != null) sendEmail(job.html(), job.subject(), job.recipient());
     }
 
     private void sendEmail(String html, String title, String recipient){

@@ -245,6 +245,74 @@ Returns the current user's `FixrUserResponseDto` (`username`, `firstname`, `midd
 
 Authentication: **required**. Returns the current user's `validityScore` (0–100), `scoredAssessments`, and append-only `history`. Each history item includes `eventId`, `reportId`, `scoreDelta`, `scoreAfter`, `reason`, `scoringVersion`, `evaluationEligibleVoters`, `evaluationSupportRatio`, and `createdAt`. A new account starts at 10. Scores change only after asynchronous evaluation against a qualifying leave-one-voter-out consensus; insufficient or inconclusive evidence does not change the score.
 
+### `GET /api/v1/fixr/user/notifications/subscribe`
+
+Authentication: **required**. Opens a Server-Sent Events (SSE) stream (`Accept: text/event-stream`) for the current user. The SSE `id` is the notification ID, the SSE `event` is the notification key, and the `data` value is a JSON object:
+
+```json
+{
+  "event": "Activity.report_published",
+  "title": "Report published",
+  "description": "Your report is now live on Fixr. (‘Pothole on Oak Street’).",
+  "link": "https://fixr.ng/reports/5ec7405f-140a-4930-ae7d-6c357889f7c4"
+}
+```
+
+The current in-app event keys are `Security.login` and `Activity.report_submitted`, `Activity.report_processing`, `Activity.duplicate_report`, `Activity.report_processing_failed`, `Activity.report_deleted`, `Activity.report_published`, `Activity.report_upvote`, `Activity.report_follow`, `Activity.report_comment`, and `Activity.report_unfollow`. Report events include the report title in the description and link to the report page. The full event text, connection behavior, and delivery notes are in [docs/in-app-notifications-frontend.md](docs/in-app-notifications-frontend.md).
+
+### `GET /api/v1/fixr/user/notifications/preferences`
+
+Authentication: **required**. Returns the current user's channel preferences:
+
+```json
+{
+  "inApp": { "subscribed": true, "priority": "Medium" },
+  "email": { "subscribed": true, "priority": "Medium" },
+  "whatsapp": { "subscribed": false, "priority": "Medium" }
+}
+```
+
+### `PATCH /api/v1/fixr/user/notifications/preferences/{channel}`
+
+Authentication: **required**. `{channel}` is `in-app`, `email`, or `whatsapp`. Both fields are required; `priority` is `Low`, `Medium`, or `High`.
+
+```json
+{ "subscribed": true, "priority": "Low" }
+```
+
+**Success:** `200 OK`, returning the updated `{ "subscribed": true, "priority": "Low" }` preference. Unsubscribing disables that channel. When subscribed, the priority is the minimum event priority to receive; `Low` receives all priorities and `High` receives only high-priority events. New accounts default to subscribed for in-app and email and unsubscribed for WhatsApp.
+
+### `GET /api/v1/fixr/user/notifications`
+
+Authentication: **required**. Returns this user's in-app notification history newest first as a Spring `PagedModel<InAppNotificationHistoryItem>`. Query parameters are `pageNum` (default `0`, must be nonnegative) and `pageSize` (default `30`, range 1–100). Only in-app event keys are included; notifications still scheduled for dispatch are omitted.
+
+Each `content` item has this shape:
+
+```json
+{
+  "notificationId": "5b19ad1e-9c3e-49fb-bf92-439a8c51b844",
+  "status": "Sent",
+  "payload": {
+    "event": "Activity.report_published",
+    "title": "Report published",
+    "description": "Your report is now live on Fixr. (‘Pothole on Oak Street’).",
+    "link": "https://app.fixr.ng/reports/5ec7405f-140a-4930-ae7d-6c357889f7c4"
+  },
+  "createdAt": "2026-12-21T10:15:30+01:00",
+  "sentAt": "2026-12-21T10:16:30+01:00"
+}
+```
+
+The history contains notifications in `Sent`, `Delivered`, `Read`, or `Failed` status. A failed status can reflect another channel failing after the in-app payload was resolved. The payload uses the same shape as the SSE data.
+
+### `PATCH /api/v1/fixr/user/notifications/{notificationId}/read`
+
+Authentication: **required**. Marks one of the authenticated user's in-app notifications as read. The notification ID must belong to the caller and be an in-app event key.
+
+**Success:** `204 No Content`. An ID that is not an in-app notification owned by the caller returns `400 Bad Request`.
+
+SSE does not replay events on reconnect. Use the history endpoint to recover notifications missed while disconnected.
+
 ### `GET /api/v1/fixr/moderation/voting-abuse-flags`
 
 Authentication: **required with the `MODERATOR` authority**. Returns open `VotingAbuseFlagDto` records for suspicious same-side voting bursts, reciprocal voting patterns, and repeated votes on reports by the same reporter. These are review signals only; they do not mark votes incorrect or adjust scores. Configure moderator usernames with the comma-separated `FIXR_MODERATOR_USERNAMES` environment variable.

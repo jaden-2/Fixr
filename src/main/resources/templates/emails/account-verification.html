@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<!--/* AuthEvent.ACCOUNT_VERIFICATION · Subject: "Verify your Fixr account" · Fields: name, otp_code, expiry_duration (e.g. "10 minutes") */-->
+<!--/* The code is deliberately NOT in the subject or preview line: those show on locked phone screens. */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{emails/layout :: email(title='Verify your Fixr account', preheader=('Your verification code is inside. It expires in ' + (${expiry_duration != null and expiry_duration != '' ? expiry_duration : '10 minutes'}) + '.'), content=~{::content}, activity=false)}">
+<body>
+<th:block th:fragment="content">
+  <p th:replace="~{emails/components :: eyebrow('Verify your account')}"></p>
+  <h1 th:replace="~{emails/components :: heading('Your verification code')}"></h1>
+  <p th:replace="~{emails/components :: greeting(${name})}"></p>
+  <p th:replace="~{emails/components :: para('Thanks for signing up on Fixr. To verify your account, enter this code:')}"></p>
+  <table th:replace="~{emails/components :: otp(${otp_code})}"></table>
+  <p th:replace="~{emails/components :: note(${'This code expires in ' + (expiry_duration != null and expiry_duration != '' ? expiry_duration : '10 minutes') + '.'})}"></p>
+  <p class="fx-text" style="margin:0 0 16px; font-family:'Noto Sans', 'Segoe UI', Helvetica, Arial, sans-serif; font-size:16px; line-height:24px; color:#24292E;">
+    <strong class="fx-strong" style="color:#24292E;">Never share this code with anyone.</strong> Fixr will never ask you for it.
+  </p>
+  <p th:replace="~{emails/components :: note('If you didn’t sign up for Fixr, you can safely ignore this email.')}"></p>
+</th:block>
+</body>
+</html>

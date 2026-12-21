@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<!--/*
+  Reusable pieces for Fixr emails. Use with th:replace, for example:
+    <th:block th:replace="~{emails/components :: cta(${report_link}, 'View your report')}"/>
+  All values go through th:text, which escapes HTML, so user-written text (titles, comments, names) can never inject markup.
+  Colours are the site's tokens: primary #285852, ink #24292E, muted #5B6670, surface #F4F5F5, line #E3E7EA, lime #B1D500.
+*/-->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--/* Small uppercase label above the heading (the site's section-label style). */-->
+<p th:fragment="eyebrow(text)" class="fx-eyebrow"
+   style="margin:0 0 10px; font-family:'Noto Sans', 'Segoe UI', Helvetica, Arial, sans-serif; font-size:12px; line-height:16px; font-weight:700; letter-spacing:1.6px; text-transform:uppercase; color:#285852;"
+   th:text="${text}">Label</p>
+
+<!--/* The email's headline. */-->
+<h1 th:fragment="heading(text)" class="fx-h1"
+    style="margin:0 0 20px; font-family:'Plus Jakarta Sans', 'Segoe UI', Helvetica, Arial, sans-serif; font-size:26px; line-height:34px; font-weight:800; letter-spacing:-0.3px; color:#24292E;"
+    th:text="${text}">Heading</h1>
+
+<!--/* "Hi Ada," (falls back to "Hi there," when the name is missing). */-->
+<p th:fragment="greeting(name)" class="fx-text"
+   style="margin:0 0 16px; font-family:'Noto Sans', 'Segoe UI', Helvetica, Arial, sans-serif; font-size:16px; line-height:24px; color:#24292E;"
+   th:text="${'Hi ' + (name != null and name != '' ? name : 'there') + ','}">Hi there,</p>
+
+<!--/* A body paragraph. */-->
+<p th:fragment="para(text)" class="fx-text"
+   style="margin:0 0 16px; font-family:'Noto Sans', 'Segoe UI', Helvetica, Arial, sans-serif; font-size:16px; line-height:24px; color:#24292E;"
+   th:text="${text}">Paragraph</p>
+
+<!--/* A quieter paragraph (reassurance, "ignore this if..."). */-->
+<p th:fragment="note(text)" class="fx-muted"
+   style="margin:0 0 16px; font-family:'Noto Sans', 'Segoe UI', Helvetica, Arial, sans-serif; font-size:14px; line-height:22px; color:#5B6670;"
+   th:text="${text}">Muted paragraph</p>
+
+<!--/* The one primary action. Works in Outlook (background on the cell) and is full width on phones. */-->
+<table th:fragment="cta(href, label)" class="fx-btn-table" role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;">
+  <tr>
+    <td class="fx-btn" align="center" bgcolor="#285852" style="background-color:#285852; border-radius:10px;">
+      <a th:href="${href}" href="https://www.fixr.ng" target="_blank"
+         style="display:inline-block; padding:14px 28px; font-family:'Noto Sans', 'Segoe UI', Helvetica, Arial, sans-serif; font-size:16px; line-height:20px; font-weight:600; color:#FFFFFF; text-decoration:none; border-radius:10px; mso-padding-alt:0;"
+         th:text="${label}">Button</a>
+    </td>
+  </tr>
+</table>
+
+<!--/* A grey box of label / value rows. Pass the rows: infoBox(~{::rows}) where "rows" holds <tr th:replace="... :: infoRow(...)"> lines. */-->
+<table th:fragment="infoBox(rows)" class="fx-box" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+       bgcolor="#F4F5F5" style="margin:4px 0 24px; background-color:#F4F5F5; border:1px solid #E3E7EA; border-radius:12px; border-collapse:separate; border-spacing:0;">
+  <tr>
+    <td style="padding:14px 20px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <th:block th:replace="${rows}"></th:block>
+      </table>
+    </td>
+  </tr>
+</table>
+
+<!--/* One row of the details box. Hidden when the value is missing, so an optional field never shows an empty label. */-->
+<tr th:fragment="infoRow(label, value)" th:if="${value != null and value != ''}">
+  <td class="fx-muted" valign="top" width="104"
+      style="width:104px; padding:6px 12px 6px 0; font-family:'Noto Sans', 'Segoe UI', Helvetica, Arial, sans-serif; font-size:14px; line-height:22px; color:#5B6670;"
+      th:text="${label}">Label</td>
+  <td class="fx-strong" valign="top"
+      style="padding:6px 0; font-family:'Noto Sans', 'Segoe UI', Helvetica, Arial, sans-serif; font-size:15px; line-height:22px; font-weight:600; color:#24292E; word-break:break-word;"
+      th:text="${value}">Value</td>
+</tr>
+
+<!--/* A numbered step (green circle + title + one line). Used by the welcome email. */-->
+<tr th:fragment="step(number, title, text)">
+  <td valign="top" width="46" style="width:46px; padding:0 0 16px 0;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+      <tr>
+        <td align="center" valign="middle" width="32" height="32" bgcolor="#285852"
+            style="width:32px; height:32px; background-color:#285852; border-radius:16px; font-family:'Plus Jakarta Sans', 'Segoe UI', Helvetica, Arial, sans-serif; font-size:15px; line-height:32px; font-weight:800; color:#FFFFFF; mso-line-height-rule:exactly;"
+            th:text="${number}">1</td>
+      </tr>
+    </table>
+  </td>
+  <td valign="top" style="padding:4px 0 16px;">
+    <p class="fx-strong" style="margin:0 0 2px; font-family:'Plus Jakarta Sans', 'Segoe UI', Helvetica, Arial, sans-serif; font-size:16px; line-height:22px; font-weight:800; color:#24292E;" th:text="${title}">Step</p>
+    <p class="fx-muted" style="margin:0; font-family:'Noto Sans', 'Segoe UI', Helvetica, Arial, sans-serif; font-size:15px; line-height:22px; color:#5B6670;" th:text="${text}">What to do</p>
+  </td>
+</tr>
+
+<!--/* A one-time code: big, spaced, easy to read and to select. */-->
+<table th:fragment="otp(value)" class="fx-box" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+       bgcolor="#F4F5F5" style="margin:4px 0 12px; background-color:#F4F5F5; border:1px dashed #9FB5B1; border-radius:12px; border-collapse:separate; border-spacing:0;">
+  <tr>
+    <td align="center" style="padding:22px 16px;">
+      <span class="fx-code"
+            style="font-family:'Plus Jakarta Sans', 'Segoe UI', Helvetica, Arial, sans-serif; font-size:34px; line-height:42px; font-weight:800; letter-spacing:10px; color:#1C3F3B; mso-line-height-rule:exactly;"
+            th:text="${value}">123456</span>
+    </td>
+  </tr>
+</table>
+
+<!--/* A comment, quoted. Long comments are shortened to 300 characters; the full one is on the site. */-->
+<table th:fragment="quote(author, text)" class="fx-box" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+       bgcolor="#F4F5F5" style="margin:4px 0 24px; background-color:#F4F5F5; border-radius:0 12px 12px 0; border-collapse:separate; border-spacing:0;">
+  <tr>
+    <td width="4" bgcolor="#B1D500" style="width:4px; background-color:#B1D500; font-size:0; line-height:0;">&nbsp;</td>
+    <td style="padding:16px 20px;">
+      <p class="fx-muted" style="margin:0 0 6px; font-family:'Noto Sans', 'Segoe UI', Helvetica, Arial, sans-serif; font-size:13px; line-height:18px; font-weight:700; color:#5B6670;"
+         th:text="${'Comment by ' + (author != null and author != '' ? author : 'a Fixr member')}">Comment by …</p>
+      <p class="fx-text" style="margin:0; font-family:'Noto Sans', 'Segoe UI', Helvetica, Arial, sans-serif; font-size:16px; line-height:24px; color:#24292E; word-break:break-word;"
+         th:text="${'“' + #strings.abbreviate(#strings.defaultString(text, ''), 300) + '”'}">“Comment”</p>
+    </td>
+  </tr>
+</table>
+
+</body>
+</html>

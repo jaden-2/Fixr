@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!--/* ReportActivityEvent.FAILED · Subject: "We couldn't process your report" · Fields: name, report_title, support_email (optional) */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{emails/layout :: email(title='We couldn’t process your report', preheader='Something went wrong. Please try submitting your report again.', content=~{::content}, activity=false)}">
+<body>
+<th:block th:fragment="content">
+  <p th:replace="~{emails/components :: eyebrow('Report not submitted')}"></p>
+  <h1 th:replace="~{emails/components :: heading('We couldn’t process your report')}"></h1>
+  <p th:replace="~{emails/components :: greeting(${name})}"></p>
+  <p th:replace="~{emails/components :: para('We ran into a problem while processing your report, so it couldn’t be completed.')}"></p>
+  <table th:replace="~{emails/components :: infoBox(~{::rows})}"></table>
+  <p th:replace="~{emails/components :: para('Please try submitting it again.')}"></p>
+  <table th:replace="~{emails/components :: cta(${create_report_link}, 'Submit again')}"></table>
+  <p class="fx-text" th:if="${support_email != null and support_email != ''}"
+     style="margin:0 0 16px; font-family:'Noto Sans', 'Segoe UI', Helvetica, Arial, sans-serif; font-size:16px; line-height:24px; color:#24292E;">
+    If the problem persists, contact our support team at
+    <a class="fx-link" th:href="${'mailto:' + support_email}" href="mailto:support@fixr.ng" style="color:#285852; font-weight:600; text-decoration:underline;" th:text="${support_email}">support@fixr.ng</a>.
+  </p>
+  <p th:replace="~{emails/components :: para('We appreciate your patience and your effort in helping improve your community.')}"></p>
+</th:block>
+<th:block th:fragment="rows">
+  <tr th:replace="~{emails/components :: infoRow('Report', ${report_title})}"></tr>
+</th:block>
+</body>
+</html>

@@ -19,7 +19,7 @@ public class FixrUserNotificationPreference {
         priority = NotificationPriority.Medium;
     }
 
-    private static FixrUserNotificationPreference createWhatsAppNotificationPreference(NotificationPriority priority){
+    public static FixrUserNotificationPreference unsubscribed(NotificationPriority priority){
         var preference = new FixrUserNotificationPreference();
         preference.isSubscribed = false;
         preference.priority = priority;
@@ -28,6 +28,9 @@ public class FixrUserNotificationPreference {
 
     public void unsubscribe(){
         this.isSubscribed = false;
+    }
+    public void subscribe(){
+        this.isSubscribed = true;
     }
     public void updatePriority(NotificationPriority priority){
         this.priority = priority;

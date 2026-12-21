@@ -46,6 +46,13 @@ spring:
           max-interval: ${RETRY_MAX_INTERVAL:10000}
 
 fixr:
+  client:
+    baseUrl: ${FIXR_CLIENT_URL}
+    create-report-path: ${FIXR_CLIENT_CREATE_REPORT_PATH:/report}
+    password-reset-path: ${FIXR_CLIENT_PASSWORD_RESET_PATH:/forgot-password}
+    view-existing-report-path: ${FIXR_CLIENT_VIEW_EXISTING_REPORT_PATH:/reports}
+    privacy-path: ${FIXR_CLIENT_PRIVACY_PATH:/legal/privacy}
+    terms-path: ${FIXR_CLIENT_TERMS_PATH:/legal/terms}
   email:
     resend:
       apiKey: ${RESEND_API_KEY}
@@ -93,3 +100,9 @@ fixr:
     apiSecret: ${CLOUDINARY_API_SECRET}
     cloudName: ${CLOUDINARY_CLOUD_NAME}
     folderName: ${CLOUDINARY_FOLDER_NAME}
+  whatsapp:
+    business-phone-number-id: ${WHATSAPP_BUSINESS_PHONE_NUMBER_ID:}
+    api-version: ${WHATSAPP_API_VERSION:v27.0}
+    access-token: ${WHATSAPP_ACCESS_TOKEN:}
+    app-secret: ${WHATSAPP_APP_SECRET:}
+    webhook-verify-token: ${WHATSAPP_WEBHOOK_VERIFY_TOKEN:}

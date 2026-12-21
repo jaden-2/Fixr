@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<!--/* ReportActivityEvent.FOLLOW · Subject: "Someone is following your report" · Fields: name, report_title, report_location, report_link */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{emails/layout :: email(title='Someone is following your report', preheader='They’ll get updates as the issue progresses.', content=~{::content}, activity=true)}">
+<body>
+<th:block th:fragment="content">
+  <p th:replace="~{emails/components :: eyebrow('New follower')}"></p>
+  <h1 th:replace="~{emails/components :: heading('Someone is following your report')}"></h1>
+  <p th:replace="~{emails/components :: greeting(${name})}"></p>
+  <p th:replace="~{emails/components :: para('Someone has started following your report on Fixr.')}"></p>
+  <table th:replace="~{emails/components :: infoBox(~{::rows})}"></table>
+  <p th:replace="~{emails/components :: para('They’ll now keep up with updates and activity on this issue. It’s another sign that people in your community are paying attention.')}"></p>
+  <table th:replace="~{emails/components :: cta(${report_link}, 'View your report')}"></table>
+</th:block>
+<th:block th:fragment="rows">
+  <tr th:replace="~{emails/components :: infoRow('Report', ${report_title})}"></tr>
+  <tr th:replace="~{emails/components :: infoRow('Location', ${report_location})}"></tr>
+</th:block>
+</body>
+</html>

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<!--/* AccountEvent.ACCOUNT_CREATION · Subject: "Welcome to Fixr, {name}!" · Fields: name */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{emails/layout :: email(title=${name != null and name != '' ? 'Welcome to Fixr, ' + name + '!' : 'Welcome to Fixr!'}, preheader='Spot a problem, report it, and help get it fixed.', content=~{::content}, activity=false)}">
+<body>
+<th:block th:fragment="content">
+  <p th:replace="~{emails/components :: eyebrow('Welcome')}"></p>
+  <h1 th:replace="~{emails/components :: heading('Welcome to Fixr')}"></h1>
+  <p th:replace="~{emails/components :: greeting(${name})}"></p>
+  <p th:replace="~{emails/components :: para('We’re glad to have you here. Fixr is where people come together to spot problems in their communities, bring attention to them and help get them fixed.')}"></p>
+
+  <!--/* How it works, in three steps (the app's onboarding: document, rally support, track the fix). */-->
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 20px;">
+    <tr th:replace="~{emails/components :: step('1', 'Spot it', 'See something that needs attention? Take a picture of it.')}"></tr>
+    <tr th:replace="~{emails/components :: step('2', 'Report it', 'Post it on Fixr so your community knows about it.')}"></tr>
+    <tr th:replace="~{emails/components :: step('3', 'Rally support', 'Neighbours add their voice, and the issue gets harder to ignore.')}"></tr>
+  </table>
+
+  <table th:replace="~{emails/components :: cta(${create_report_link}, 'Make your first report')}"></table>
+  <p th:replace="~{emails/components :: para('Together, we can make our communities better, one report at a time.')}"></p>
+  <p th:replace="~{emails/components :: para('Welcome aboard!')}"></p>
+</th:block>
+</body>
+</html>

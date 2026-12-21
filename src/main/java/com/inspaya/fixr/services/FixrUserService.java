@@ -8,7 +8,6 @@ import com.inspaya.fixr.entities.location.State;
 import com.inspaya.fixr.entities.FixrUser;
 import com.inspaya.fixr.enums.notification.NotificationSourceEntityType;
 import com.inspaya.fixr.enums.notification.events.AccountEvent;
-import com.inspaya.fixr.enums.notification.events.AuthEvent;
 import com.inspaya.fixr.exceptions.DuplicateAccountException;
 import com.inspaya.fixr.exceptions.EntityNotFoundException;
 import com.inspaya.fixr.exceptions.FixrServerError;
@@ -89,15 +88,12 @@ public class FixrUserService {
                 .orElseGet(() -> validityProfileRepo.save(new UserValidityProfile(savedUser)));
         leaderboardProjectionService.enqueue(savedUser.getUserId());
 
-        notificationService.createAndSave(user, Schedule.forNow(), AuthEvent.ACCOUNT_VERIFICATION, new NotificationSource(
-                NotificationSourceEntityType.User, savedUser.getUsername()
-        ));
+        verificationService.createEmailVerificationNotification(savedUser);
 
         notificationService.createAndSave(user, Schedule.forNow(),AccountEvent.ACCOUNT_CREATION, new NotificationSource(
                 NotificationSourceEntityType.User, savedUser.getUsername()
         ));
 
-        //verificationService.generateAndSendEmailVerification(userDto.email());
         return mapper.toDto(savedUser);
     }
 
@@ -215,9 +211,8 @@ public class FixrUserService {
     public void sendPasswordResetToken(@Valid OtpRequestDto otpRequest) {
         try{
             String blindIndex = BlindIndexService.generateBlindIndex(otpRequest.email());
-            boolean accountExists = fixrUserRepo.existsByBlindEmailIndex(blindIndex);
-            if(accountExists)
-                verificationService.generateAndSendPasswordResetToken(otpRequest.email());
+            fixrUserRepo.findByBlindEmailIndex(blindIndex)
+                    .ifPresent(verificationService::createPasswordResetNotification);
         }catch ( NoSuchAlgorithmException e){
             log.error("Failed to send token because {}", e.getLocalizedMessage());
         }

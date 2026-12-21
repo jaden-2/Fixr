@@ -1,7 +1,6 @@
 package com.inspaya.fixr.controllers;
 
 import com.inspaya.fixr.dtos.*;
-import com.inspaya.fixr.entities.notifications.Notification;
 import com.inspaya.fixr.entities.token.OtpToken;
 import com.inspaya.fixr.enums.DeliveryMedium;
 import com.inspaya.fixr.enums.OtpTokenPurpose;
@@ -9,6 +8,7 @@ import com.inspaya.fixr.services.*;
 import com.inspaya.fixr.security.details.FixrUserSecurityDetail;
 import com.inspaya.fixr.services.cloudinary.CloudinaryService;
 import com.inspaya.fixr.services.notifications.InAppNotificationService;
+import com.inspaya.fixr.services.notifications.NotificationPreferenceService;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -38,6 +38,7 @@ public class FixrUserController {
     private final UserValidityService userValidityService;
     private final VerificationService verificationService;
     private final InAppNotificationService inAppNotificationService;
+    private final NotificationPreferenceService notificationPreferenceService;
     private final CloudinaryService cloudinaryService;
     private final JwtTokenIssueManager tokenIssueManager;
 
@@ -158,16 +159,46 @@ public class FixrUserController {
     }
 
     @GetMapping(path = "/notifications")
-    public ResponseEntity<PagedModel<Notification>> getNotifications(@AuthenticationPrincipal FixrUserSecurityDetail detail,
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<PagedModel<InAppNotificationHistoryItem>> getNotifications(@AuthenticationPrincipal FixrUserSecurityDetail detail,
                                                                      @RequestParam(value = "pageNum", defaultValue = "0") Integer pageNum,
                                                                      @RequestParam(value = "pageSize", defaultValue = "30") Integer pageSize){
+        if (pageNum < 0 || pageSize < 1 || pageSize > 100) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "pageNum must be nonnegative and pageSize must be between 1 and 100");
+        }
         PageRequest pageRequest = PageRequest.of(pageNum, pageSize);
-        return ResponseEntity.ok(null);
+        return ResponseEntity.ok(inAppNotificationService.getInAppNotifications(detail.getUser(), pageRequest));
+    }
+
+    @PatchMapping(path = "/notifications/{notificationId}/read")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Void> markNotificationAsRead(
+            @PathVariable String notificationId,
+            @AuthenticationPrincipal FixrUserSecurityDetail detail) {
+        inAppNotificationService.markAsRead(detail.getUser(), notificationId);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping(path = "/notifications/subscribe", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public ResponseEntity<SseEmitter> establishSseConnection(@AuthenticationPrincipal FixrUserSecurityDetail detail){
         return ResponseEntity.ok(inAppNotificationService.subscribe(detail));
+    }
+
+    @GetMapping(path = "/notifications/preferences")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<NotificationPreferencesResponse> getNotificationPreferences(
+            @AuthenticationPrincipal FixrUserSecurityDetail detail) {
+        return ResponseEntity.ok(notificationPreferenceService.getPreferences(detail.getUser()));
+    }
+
+    @PatchMapping(path = "/notifications/preferences/{channel}")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<NotificationPreferenceDto> updateNotificationPreference(
+            @PathVariable String channel,
+            @Valid @RequestBody NotificationPreferenceUpdateRequest request,
+            @AuthenticationPrincipal FixrUserSecurityDetail detail) {
+        return ResponseEntity.ok(notificationPreferenceService.updatePreference(detail.getUser(), channel, request));
     }
 
 

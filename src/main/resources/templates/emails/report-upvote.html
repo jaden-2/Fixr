@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<!--/* ReportActivityEvent.UPVOTE · Subject: "Someone supports your report on Fixr" · Fields: name, report_title, report_link */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{emails/layout :: email(title='Someone supports your report on Fixr', preheader='Every voice brings more attention to the issue.', content=~{::content}, activity=true)}">
+<body>
+<th:block th:fragment="content">
+  <p th:replace="~{emails/components :: eyebrow('New support')}"></p>
+  <h1 th:replace="~{emails/components :: heading('Someone agrees this needs fixing')}"></h1>
+  <p th:replace="~{emails/components :: greeting(${name})}"></p>
+  <p th:replace="~{emails/components :: para('Someone in your community agrees that this issue needs attention. Your report has a new supporter.')}"></p>
+  <table th:replace="~{emails/components :: infoBox(~{::rows})}"></table>
+  <p th:replace="~{emails/components :: para('Every person who supports a report brings more attention to the issue.')}"></p>
+  <table th:replace="~{emails/components :: cta(${report_link}, 'View your report')}"></table>
+  <p th:replace="~{emails/components :: para('Thank you for being part of the change.')}"></p>
+</th:block>
+<th:block th:fragment="rows">
+  <tr th:replace="~{emails/components :: infoRow('Report', ${report_title})}"></tr>
+</th:block>
+</body>
+</html>

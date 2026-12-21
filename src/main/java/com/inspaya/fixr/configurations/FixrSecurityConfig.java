@@ -64,6 +64,8 @@ public class FixrSecurityConfig {
                     request.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
                     request.requestMatchers(HttpMethod.POST, "/api/v1/fixr/user/auth/logout").authenticated();
                     request.requestMatchers(HttpMethod.POST,"/api/v1/fixr/user/auth/**").permitAll();
+                    request.requestMatchers(HttpMethod.GET, "/api/v1/whatsapp/webhook").permitAll();
+                    request.requestMatchers(HttpMethod.POST, "/api/v1/whatsapp/webhook").permitAll();
                     request.requestMatchers(HttpMethod.GET, "/api/v1/fixr/feed/**").permitAll();
                     request.requestMatchers(HttpMethod.GET, "/api/v1/fixr/users/*/reports").permitAll();
                     request.requestMatchers(HttpMethod.GET, "/api/v1/fixr/leaderboard").permitAll();

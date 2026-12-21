@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!--/* AuthEvent.LOG_IN · Subject: "New login to your Fixr account" · Fields: name, login_date, login_time, device, location (device and location may be empty) */-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{emails/layout :: email(title='New login to your Fixr account', preheader='We noticed a new login. If this was you, there’s nothing you need to do.', content=~{::content}, activity=false)}">
+<body>
+<th:block th:fragment="content">
+  <p th:replace="~{emails/components :: eyebrow('Security alert')}"></p>
+  <h1 th:replace="~{emails/components :: heading('New login to your account')}"></h1>
+  <p th:replace="~{emails/components :: greeting(${name})}"></p>
+  <p th:replace="~{emails/components :: para('We detected a successful login to your Fixr account.')}"></p>
+  <table th:replace="~{emails/components :: infoBox(~{::rows})}"></table>
+  <p th:replace="~{emails/components :: para('If this was you, there’s nothing you need to do.')}"></p>
+  <p class="fx-text" style="margin:0 0 16px; font-family:'Noto Sans', 'Segoe UI', Helvetica, Arial, sans-serif; font-size:16px; line-height:24px; color:#24292E;">
+    <strong class="fx-strong" style="color:#24292E;">Don’t recognise this activity?</strong> Secure your account now by resetting your password.
+  </p>
+  <table th:replace="~{emails/components :: cta(${password_reset_link}, 'Reset your password')}"></table>
+</th:block>
+<th:block th:fragment="rows">
+  <tr th:replace="~{emails/components :: infoRow('Date', ${login_date})}"></tr>
+  <tr th:replace="~{emails/components :: infoRow('Time', ${login_time})}"></tr>
+  <tr th:replace="~{emails/components :: infoRow('Device', ${device})}"></tr>
+  <tr th:replace="~{emails/components :: infoRow('Location', ${location})}"></tr>
+</th:block>
+</body>
+</html>

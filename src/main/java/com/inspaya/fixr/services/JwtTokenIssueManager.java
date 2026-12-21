@@ -6,9 +6,15 @@ import com.inspaya.fixr.enums.AuthHeaderType;
 import com.inspaya.fixr.dtos.JwtTokenResponseDto;
 import com.inspaya.fixr.configurations.properties.FixrUserSecurityProperties;
 import com.inspaya.fixr.exceptions.CredentialsException;
+import com.inspaya.fixr.enums.notification.NotificationSourceEntityType;
+import com.inspaya.fixr.enums.notification.events.AuthEvent;
 import com.inspaya.fixr.security.details.FixrUserSecurityDetail;
 import com.inspaya.fixr.security.details.FixrUserSecurityDetailsService;
 import com.inspaya.fixr.security.service.JwtUtil;
+import com.inspaya.fixr.services.notifications.NotificationService;
+import com.inspaya.fixr.services.notifications.NotificationSource;
+import com.inspaya.fixr.dtos.notifications.LoginDeviceInfo;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.web.server.Cookie;
@@ -29,8 +35,10 @@ public class JwtTokenIssueManager {
     private final JwtTokenService tokenService;
     private final FixrUserSecurityDetailsService detailsService;
     private final FixrUserSecurityProperties properties;
+    private final NotificationService notificationService;
 
-    public void addTokensToHttpResponse(FixrUserSecurityDetail securityDetail, HttpServletResponse response) throws IOException {
+    public void addTokensToHttpResponse(FixrUserSecurityDetail securityDetail, HttpServletRequest request,
+                                        HttpServletResponse response) throws IOException {
         UUID session = UUID.randomUUID();
 
         UUID accessTokenJti = JwtUtil.generateJti();
@@ -41,6 +49,18 @@ public class JwtTokenIssueManager {
         String refreshToken = jwtUtil.generateToken(securityDetail, refreshTokenJti, JwtUtil.TokenType.RefreshToken, session);
         ResponseCookie refreshTokenCookie = createRefreshToken(securityDetail.getUsername(), refreshTokenJti, refreshToken);
 
+        notificationService.createAndSave(
+                securityDetail.getUser(),
+                Schedule.forNow(),
+                AuthEvent.LOG_IN,
+                new NotificationSource(
+                        NotificationSourceEntityType.User,
+                        securityDetail.getUser().getUserId().toString()
+                ),
+                new LoginDeviceInfo(device(request), location(request),
+                        java.time.ZonedDateTime.now(java.time.ZoneId.of("Africa/Lagos")))
+        );
+
         response.addHeader("Set-Cookie", accessTokenCookie.toString());
         response.addHeader("Set-Cookie", refreshTokenCookie.toString());
         response.getWriter().write(mapper.writeValueAsString(new JwtTokenResponseDto(
@@ -48,6 +68,21 @@ public class JwtTokenIssueManager {
                 accessToken,
                 refreshToken
         )));
+    }
+
+    private String device(HttpServletRequest request) {
+        String explicitDevice = request.getHeader("X-Device-Info");
+        if (explicitDevice != null && !explicitDevice.isBlank()) return explicitDevice.strip();
+        String userAgent = request.getHeader("User-Agent");
+        return userAgent == null || userAgent.isBlank() ? "Unknown device" : userAgent.strip();
+    }
+
+    private String location(HttpServletRequest request) {
+        String explicitLocation = request.getHeader("X-Location");
+        if (explicitLocation != null && !explicitLocation.isBlank()) return explicitLocation.strip();
+        String forwardedFor = request.getHeader("X-Forwarded-For");
+        if (forwardedFor != null && !forwardedFor.isBlank()) return forwardedFor.split(",")[0].strip();
+        return request.getRemoteAddr();
     }
 
     public void revokeTokenSession(UUID tokenSession) {

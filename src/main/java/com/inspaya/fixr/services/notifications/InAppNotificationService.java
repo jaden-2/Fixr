@@ -2,18 +2,26 @@ package com.inspaya.fixr.services.notifications;
 
 import com.inspaya.fixr.entities.FixrUser;
 import com.inspaya.fixr.entities.notifications.Notification;
-import com.inspaya.fixr.enums.notification.events.NotificationEvent;
+import com.inspaya.fixr.dtos.InAppNotificationHistoryItem;
+import com.inspaya.fixr.dtos.NotificationPayload;
+import com.inspaya.fixr.enums.notification.NotificationStatus;
+import com.inspaya.fixr.exceptions.EntityNotFoundException;
+import com.inspaya.fixr.repositories.NotificationRepo;
 import com.inspaya.fixr.security.details.FixrUserSecurityDetail;
-import com.inspaya.fixr.services.Schedule;
+import com.inspaya.fixr.services.notifications.channel_resolvers.InAppChannelResolver;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.web.PagedModel;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
@@ -26,7 +34,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * */
 public class InAppNotificationService {
     private final JsonMapper mapper;
-    private final NotificationService service;
+    private final NotificationRepo notificationRepo;
+    private final InAppChannelResolver channelResolver;
     private final ConcurrentHashMap<String, SseEmitter> emitters = new ConcurrentHashMap<>();
 
     public SseEmitter subscribe(FixrUserSecurityDetail detail){
@@ -68,7 +77,39 @@ public class InAppNotificationService {
         }
     }
 
-    public PagedModel<Void> getInAppNotifications(){
-        return null;
+    @Transactional(readOnly = true)
+    public PagedModel<InAppNotificationHistoryItem> getInAppNotifications(FixrUser user, Pageable pageable) {
+        List<String> inAppEventKeys = channelResolver.eventResolvers().keySet().stream().toList();
+        Page<InAppNotificationHistoryItem> page = notificationRepo
+                .findAllByRecipient_UserIdAndNotificationEventKeyInAndStatusInOrderByCreatedAtDesc(
+                        user.getUserId(), inAppEventKeys,
+                        List.of(NotificationStatus.Sent, NotificationStatus.Delivered, NotificationStatus.Read,
+                                NotificationStatus.Failed),
+                        pageable)
+                .map(this::toHistoryItem);
+        return new PagedModel<>(page);
+    }
+
+    @Transactional
+    public void markAsRead(FixrUser user, String notificationId) {
+        Notification notification = notificationRepo.findByNotificationIdAndRecipient_UserId(
+                        notificationId, user.getUserId())
+                .orElseThrow(() -> new EntityNotFoundException("Notification not found"));
+        if (!channelResolver.eventResolvers().containsKey(notification.getNotificationEventKey())) {
+            throw new EntityNotFoundException("In-app notification not found");
+        }
+        notification.setStatus(NotificationStatus.Read);
+        notificationRepo.save(notification);
+    }
+
+    private InAppNotificationHistoryItem toHistoryItem(Notification notification) {
+        String json = channelResolver.resolve(notification);
+        try {
+            NotificationPayload payload = mapper.readValue(json, NotificationPayload.class);
+            return new InAppNotificationHistoryItem(notification.getNotificationId(), notification.getStatus(),
+                    payload, notification.getCreatedAt(), notification.getSentAt());
+        } catch (Exception e) {
+            throw new IllegalStateException("Could not read in-app notification " + notification.getNotificationId(), e);
+        }
     }
 }

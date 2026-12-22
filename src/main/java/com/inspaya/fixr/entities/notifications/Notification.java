@@ -21,6 +21,7 @@ import java.time.ZonedDateTime;
 @Getter
 @Setter
 @Inheritance(strategy = InheritanceType.JOINED)
+@Entity
 public class Notification {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
